@@ -1,0 +1,6 @@
+{
+  "name": "Nadia Kovács — Graphic Design Portfolio",
+  "description": "An original editorial graphic design portfolio with a WebGL ripple-distortion shader entry transition.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
