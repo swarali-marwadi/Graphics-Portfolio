@@ -1,20 +1,16 @@
 import { useCallback, useEffect, useRef, useState, type RefObject } from 'react';
-import type { RippleDistortionHandle } from '../components/RippleDistortion';
-import type { RippleTransitionConfig } from '../config/rippleConfig';
+import gsap from 'gsap';
+import type { MeltOverlayHandle } from '../components/MeltOverlay';
+import type { MeltTransitionConfig } from '../config/meltConfig';
 
 export type OverlayStage = 'covered' | 'revealing' | 'open' | 'restoring';
 
-interface OriginPoint {
-  x: number;
-  y: number;
-}
-
 interface UsePortfolioLoopOptions {
-  rippleRef: RefObject<RippleDistortionHandle | null>;
+  meltRef: RefObject<MeltOverlayHandle | null>;
   overlayRef: RefObject<HTMLDivElement | null>;
   cueRef: RefObject<HTMLDivElement | null>;
   topPullBarRef?: RefObject<HTMLDivElement | null>;
-  config: RippleTransitionConfig;
+  config: MeltTransitionConfig;
   /** Pause overlay triggers while a modal or lightbox is open. */
   paused?: boolean;
 }
@@ -22,18 +18,13 @@ interface UsePortfolioLoopOptions {
 interface UsePortfolioLoopResult {
   stage: OverlayStage;
   reducedMotion: boolean;
-  /** Advance Layer 2 progress (0 -> 1) to uncover Layer 1 cleanly. */
-  revealDetails: (origin?: OriginPoint) => void;
-  /** Manual click-only action to slide/restore Layer 2 back over Layer 1 (progress 1 -> 0). */
+  /** Trigger GSAP melt reveal (uProgress 0 -> 1) to expose Layer 1 underneath. */
+  revealDetails: () => void;
+  /** Trigger GSAP melt return (uProgress 1 -> 0) to melt Canvas Hero back over Layer 1. */
   showOverlay: () => void;
   /** Smoothly scroll to a section anchor inside Layer 1. */
   scrollToSection: (sectionId: string) => void;
 }
-
-const easeInOutCubic = (t: number): number =>
-  t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
-
-const easeOutCubic = (t: number): number => 1 - Math.pow(1 - t, 3);
 
 const clamp01 = (v: number): number => Math.min(1, Math.max(0, v));
 
@@ -49,15 +40,15 @@ const isEditableElement = (target: EventTarget | null): boolean => {
 };
 
 /**
- * Single continuous progress (0 -> 1) controller for the overlapped 2-layer architecture:
- * - Layer 1 (underneath): full portfolio details page in normal document flow.
- * - Layer 2 (directly on top): 100svh interactive reflection/ripple surface.
+ * Single continuous progress (0 -> 1) GSAP controller for the overlapped 2-layer architecture:
+ * - Layer 1 (underneath): live, interactive portfolio details page in normal document flow.
+ * - Layer 2 (overlay, 100svh fixed): Canvas Hero rendered through the ogl melt shader.
  *
- * Once progress reaches 1, all scroll interception is completely released so Layer 1
- * scrolls naturally to the footer with zero automatic return or bottom loop.
+ * Once progress reaches 1, pointer-events become none and all scroll interception is released
+ * so Layer 1 scrolls naturally to the footer with zero bottom-of-page loop.
  */
 export function usePortfolioLoop({
-  rippleRef,
+  meltRef,
   overlayRef,
   cueRef,
   topPullBarRef,
@@ -68,11 +59,11 @@ export function usePortfolioLoop({
   const [reducedMotion, setReducedMotion] = useState(false);
 
   const stageRef = useRef<OverlayStage>('covered');
-  const progressRef = useRef(0);
+  const progressProxyRef = useRef<{ value: number }>({ value: 0 });
+  const tweenRef = useRef<gsap.core.Tween | null>(null);
   const reducedMotionRef = useRef(false);
   const pausedRef = useRef(paused);
   const configRef = useRef(config);
-  const rafRef = useRef<number | null>(null);
 
   // Top-of-page pull-down state & anti-inertia cooldown
   const wasAtTopRef = useRef(true);
@@ -99,10 +90,10 @@ export function usePortfolioLoop({
     setStage(next);
   }, []);
 
-  const stopRaf = useCallback(() => {
-    if (rafRef.current !== null) {
-      window.cancelAnimationFrame(rafRef.current);
-      rafRef.current = null;
+  const stopTween = useCallback(() => {
+    if (tweenRef.current) {
+      tweenRef.current.kill();
+      tweenRef.current = null;
     }
   }, []);
 
@@ -129,13 +120,13 @@ export function usePortfolioLoop({
   }, [setTopPullVisual]);
 
   /**
-   * Apply a single progress value (0..1) imperatively at 60fps across both the
-   * WebGL wipe shader and Layer 2 DOM styles (zero React re-renders per frame).
+   * Apply normalized melt progress (0..1) imperatively to both the WebGL melt shader
+   * uniform (`uProgress`) and Layer 2 DOM styles (zero React re-renders per frame).
    */
   const applyProgress = useCallback(
     (p: number) => {
       const clamped = clamp01(p);
-      progressRef.current = clamped;
+      progressProxyRef.current.value = clamped;
 
       const overlay = overlayRef.current;
       const cue = cueRef.current;
@@ -146,34 +137,26 @@ export function usePortfolioLoop({
           overlay.style.visibility = 'hidden';
           overlay.style.pointerEvents = 'none';
           overlay.style.opacity = '0';
-          overlay.style.transform = 'translate3d(0, 0, 0)';
         } else {
           overlay.style.visibility = 'visible';
           overlay.style.pointerEvents = stageRef.current === 'open' ? 'none' : 'auto';
-
-          if (isReduced) {
-            // Simple calm slide/fade with zero shader distortion
-            overlay.style.transform = `translate3d(0, ${-clamped * 8}%, 0)`;
-            overlay.style.opacity = String(1 - clamped);
-          } else {
-            // Gentle upward slide paired with the GPU clearing-edge ripple wipe
-            overlay.style.transform = `translate3d(0, ${-clamped * 3.5}%, 0)`;
-            overlay.style.opacity = clamped > 0.92 ? String((1 - clamped) / 0.08) : '1';
-          }
+          // Simple opacity crossfade for reduced motion; pure WebGL alpha melt otherwise
+          overlay.style.opacity = isReduced ? String(1 - clamped) : '1';
         }
       }
 
       if (cue) {
         const cueOpacity = Math.max(0, 1 - clamped * 5.2);
         cue.style.opacity = String(cueOpacity);
-        cue.style.pointerEvents = cueOpacity > 0.25 && stageRef.current === 'covered' ? 'auto' : 'none';
+        cue.style.pointerEvents =
+          cueOpacity > 0.25 && stageRef.current === 'covered' ? 'auto' : 'none';
       }
 
       if (!isReduced) {
-        rippleRef.current?.setWipeProgress(clamped);
+        meltRef.current?.setProgress(clamped);
       }
     },
-    [cueRef, overlayRef, rippleRef]
+    [cueRef, meltRef, overlayRef]
   );
 
   // Sync body scroll lock strictly while Layer 2 is active (released immediately at progress = 1)
@@ -195,7 +178,7 @@ export function usePortfolioLoop({
     const sync = () => {
       setReducedMotion(mq.matches);
       reducedMotionRef.current = mq.matches;
-      applyProgress(progressRef.current);
+      applyProgress(progressProxyRef.current.value);
     };
     sync();
 
@@ -211,84 +194,70 @@ export function usePortfolioLoop({
   useEffect(() => {
     applyProgress(0);
     return () => {
-      stopRaf();
+      stopTween();
       if (topPullDecayTimerRef.current !== null) {
         window.clearTimeout(topPullDecayTimerRef.current);
         topPullDecayTimerRef.current = null;
       }
     };
-  }, [applyProgress, stopRaf]);
+  }, [applyProgress, stopTween]);
 
   const animateProgressTo = useCallback(
-    (
-      target: number,
-      durationMs: number,
-      easing: (t: number) => number,
-      onComplete: () => void
-    ) => {
-      stopRaf();
-      const start = progressRef.current;
+    (target: number, durationSec: number, ease: string, onComplete: () => void) => {
+      stopTween();
+      const start = progressProxyRef.current.value;
       const delta = target - start;
-      if (Math.abs(delta) < 0.002 || durationMs <= 0) {
+      if (Math.abs(delta) < 0.002 || durationSec <= 0) {
         applyProgress(target);
         onComplete();
         return;
       }
 
-      const startTime = performance.now();
-      const step = (now: number) => {
-        const rawT = Math.min(1, (now - startTime) / durationMs);
-        applyProgress(start + delta * easing(rawT));
-        if (rawT < 1) {
-          rafRef.current = window.requestAnimationFrame(step);
-        } else {
-          rafRef.current = null;
+      tweenRef.current = gsap.to(progressProxyRef.current, {
+        value: target,
+        duration: durationSec,
+        ease,
+        onUpdate: () => {
+          applyProgress(progressProxyRef.current.value);
+        },
+        onComplete: () => {
+          tweenRef.current = null;
           applyProgress(target);
           onComplete();
-        }
-      };
-
-      rafRef.current = window.requestAnimationFrame(step);
-    },
-    [applyProgress, stopRaf]
-  );
-
-  const revealDetails = useCallback(
-    (origin?: OriginPoint) => {
-      if (stageRef.current === 'open' || stageRef.current === 'revealing' || pausedRef.current) {
-        return;
-      }
-
-      const cfg = configRef.current;
-      const isReduced = reducedMotionRef.current;
-
-      setStageSync('revealing');
-
-      // Keep Layer 1 anchored at top while Layer 2 clears away
-      if (window.scrollY !== 0) {
-        window.scrollTo({ top: 0, behavior: 'auto' });
-      }
-
-      if (!isReduced) {
-        const ox = origin ? Math.min(0.95, Math.max(0.05, origin.x)) : 0.5;
-        const oy = origin ? Math.min(0.95, Math.max(0.05, origin.y)) : 0.35;
-        rippleRef.current?.emitRipple(ox, oy, cfg.burstPower);
-      }
-
-      const remaining = Math.max(0.15, 1 - progressRef.current);
-      const duration = isReduced
-        ? Math.round(320 * remaining)
-        : Math.round(cfg.durationMs * remaining);
-
-      animateProgressTo(1, duration, easeInOutCubic, () => {
-        resetTopPull();
-        wasAtTopRef.current = true;
-        topCooldownUntilRef.current = performance.now() + cfg.topCooldownMs;
-        setStageSync('open');
+        },
       });
     },
-    [animateProgressTo, resetTopPull, rippleRef, setStageSync]
+    [applyProgress, stopTween]
   );
+
+  const revealDetails = useCallback(() => {
+    if (stageRef.current === 'open' || stageRef.current === 'revealing' || pausedRef.current) {
+      return;
+    }
+
+    const cfg = configRef.current;
+    const isReduced = reducedMotionRef.current;
+
+    setStageSync('revealing');
+
+    // Keep Layer 1 anchored at top while Layer 2 melts away
+    if (window.scrollY !== 0) {
+      window.scrollTo({ top: 0, behavior: 'auto' });
+    }
+
+    const remaining = Math.max(0.15, 1 - progressProxyRef.current.value);
+    const duration = isReduced
+      ? cfg.reducedMotionDuration * remaining
+      : cfg.duration * remaining;
+
+    animateProgressTo(1, duration, cfg.ease, () => {
+      resetTopPull();
+      meltRef.current?.clearRipples();
+      wasAtTopRef.current = true;
+      topCooldownUntilRef.current = performance.now() + cfg.topCooldownMs;
+      setStageSync('open');
+    });
+  }, [animateProgressTo, meltRef, resetTopPull, setStageSync]);
 
   const showOverlay = useCallback(() => {
     if (stageRef.current === 'covered' || stageRef.current === 'restoring') return;
@@ -297,19 +266,22 @@ export function usePortfolioLoop({
     const isReduced = reducedMotionRef.current;
 
     resetTopPull();
-    rippleRef.current?.clearWaves();
     setStageSync('restoring');
 
-    const duration = isReduced ? 320 : cfg.restoreDurationMs;
-    animateProgressTo(0, duration, easeOutCubic, () => {
-      // Silently park Layer 1 back at top once Layer 2 fully covers the viewport
+    const remaining = Math.max(0.15, progressProxyRef.current.value);
+    const duration = isReduced
+      ? cfg.reducedMotionDuration * remaining
+      : cfg.duration * remaining;
+
+    animateProgressTo(0, duration, cfg.ease, () => {
+      // Silently park Layer 1 back at top once Canvas Hero fully covers the viewport
       if (window.scrollY !== 0) {
         window.scrollTo({ top: 0, behavior: 'auto' });
       }
       wasAtTopRef.current = true;
       setStageSync('covered');
     });
-  }, [animateProgressTo, resetTopPull, rippleRef, setStageSync]);
+  }, [animateProgressTo, resetTopPull, setStageSync]);
 
   const scrollToSection = useCallback((sectionId: string) => {
     const cleanId = sectionId.replace(/^#/, '');
@@ -350,10 +322,7 @@ export function usePortfolioLoop({
       if (stageRef.current === 'covered') {
         if (e.deltaY > cfg.enterWheelThreshold) {
           e.preventDefault();
-          revealDetails({
-            x: e.clientX ? e.clientX / Math.max(window.innerWidth, 1) : 0.5,
-            y: e.clientY ? 1 - e.clientY / Math.max(window.innerHeight, 1) : 0.35,
-          });
+          revealDetails();
         }
         return;
       }
@@ -430,10 +399,10 @@ export function usePortfolioLoop({
       if (!touch) return;
 
       if (stageRef.current === 'covered') {
-        stopRaf();
+        stopTween();
         touchRef.current = {
           startY: touch.clientY,
-          startProgress: progressRef.current,
+          startProgress: progressProxyRef.current.value,
           dragging: false,
           mode: 'reveal',
         };
@@ -510,11 +479,12 @@ export function usePortfolioLoop({
         return;
       }
 
-      if (progressRef.current >= configRef.current.touchCommitProgress) {
+      const cfg = configRef.current;
+      if (progressProxyRef.current.value >= cfg.touchCommitProgress) {
         revealDetails();
       } else {
-        const isReduced = reducedMotionRef.current;
-        animateProgressTo(0, isReduced ? 220 : 320, easeOutCubic, () => {
+        const duration = reducedMotionRef.current ? 0.22 : 0.36;
+        animateProgressTo(0, duration, 'power2.out', () => {
           setStageSync('covered');
         });
       }
@@ -526,7 +496,7 @@ export function usePortfolioLoop({
 
       if (e.key === 'ArrowDown' || e.key === 'PageDown' || e.key === ' ' || e.key === 'Enter') {
         e.preventDefault();
-        revealDetails({ x: 0.5, y: 0.35 });
+        revealDetails();
       }
     };
 
@@ -555,7 +525,7 @@ export function usePortfolioLoop({
     setStageSync,
     setTopPullVisual,
     showOverlay,
-    stopRaf,
+    stopTween,
   ]);
 
   return {

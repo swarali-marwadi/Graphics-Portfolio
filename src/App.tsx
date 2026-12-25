@@ -11,8 +11,8 @@ import { Header } from './components/Header';
 import { InquiryModal } from './components/InquiryModal';
 import { MediaFrame } from './components/MediaFrame';
 import { PortfolioLightbox } from './components/PortfolioLightbox';
-import RippleDistortion, { type RippleDistortionHandle } from './components/RippleDistortion';
-import { RIPPLE_TRANSITION_CONFIG } from './config/rippleConfig';
+import MeltOverlay, { type MeltOverlayHandle } from './components/MeltOverlay';
+import { MELT_TRANSITION_CONFIG } from './config/meltConfig';
 import { usePortfolioLoop } from './hooks/usePortfolioLoop';
 import {
   ARCHIVE_ENTRIES,
@@ -37,7 +37,7 @@ export default function App() {
   const [emailCopied, setEmailCopied] = useState(false);
   const [canvasReady, setCanvasReady] = useState(false);
 
-  const rippleRef = useRef<RippleDistortionHandle | null>(null);
+  const meltRef = useRef<MeltOverlayHandle | null>(null);
   const overlayRef = useRef<HTMLDivElement | null>(null);
   const cueRef = useRef<HTMLDivElement | null>(null);
   const topPullBarRef = useRef<HTMLDivElement | null>(null);
@@ -52,11 +52,11 @@ export default function App() {
     showOverlay,
     scrollToSection,
   } = usePortfolioLoop({
-    rippleRef,
+    meltRef,
     overlayRef,
     cueRef,
     topPullBarRef,
-    config: RIPPLE_TRANSITION_CONFIG,
+    config: MELT_TRANSITION_CONFIG,
     paused: isModalOpen,
   });
 
@@ -110,19 +110,15 @@ export default function App() {
         style={{ backgroundColor: 'var(--color-accent)', transform: 'scaleX(0)' }}
       />
 
-      {/* Layer 2 (directly on top): Full-bleed 100svh reflection surface with pointer ripples & clearing-edge wipe */}
+      {/* Layer 2 (overlay, 100svh fixed): Unified melt dissolve + additive interactive water ripples */}
       <div
         ref={overlayRef}
         aria-hidden={stage === 'open'}
         role="region"
-        aria-label="Full-bleed interactive reflection artwork"
-        className="fixed inset-0 z-40 h-[100svh] w-full overflow-hidden will-change-transform"
-        onClick={(e) => {
-          revealDetails({
-            x: e.clientX / Math.max(window.innerWidth, 1),
-            y: 1 - e.clientY / Math.max(window.innerHeight, 1),
-          });
-        }}
+        aria-label="Full-bleed interactive canvas artwork"
+        className={`fixed inset-0 z-40 h-[100svh] w-full overflow-hidden ${
+          stage === 'open' ? 'pointer-events-none' : ''
+        }`}
       >
         {/* Static fallback rendered only before WebGL upload or under prefers-reduced-motion */}
         {(!canvasReady || reducedMotion) && (
@@ -144,33 +140,35 @@ export default function App() {
         )}
 
         {!reducedMotion && (
-          <RippleDistortion
-            ref={rippleRef}
+          <MeltOverlay
+            ref={meltRef}
             src={HERO_ARTWORK.src}
-            brushSize={RIPPLE_TRANSITION_CONFIG.brushSize}
-            strength={RIPPLE_TRANSITION_CONFIG.strength}
-            swirl={RIPPLE_TRANSITION_CONFIG.swirl}
-            rings={RIPPLE_TRANSITION_CONFIG.rings}
-            spread={RIPPLE_TRANSITION_CONFIG.spread}
-            fade={RIPPLE_TRANSITION_CONFIG.fade}
-            spacing={RIPPLE_TRANSITION_CONFIG.spacing}
-            dispersion={RIPPLE_TRANSITION_CONFIG.dispersion}
-            glint={RIPPLE_TRANSITION_CONFIG.glint}
-            tint={RIPPLE_TRANSITION_CONFIG.tint}
-            tintAmount={RIPPLE_TRANSITION_CONFIG.tintAmount}
-            highlightColor={RIPPLE_TRANSITION_CONFIG.highlightColor}
-            grayscale={RIPPLE_TRANSITION_CONFIG.grayscale}
-            trigger={RIPPLE_TRANSITION_CONFIG.trigger}
-            clickStrength={RIPPLE_TRANSITION_CONFIG.clickStrength}
-            quality={RIPPLE_TRANSITION_CONFIG.quality}
-            edgeStrength={RIPPLE_TRANSITION_CONFIG.edgeStrength}
-            enabled={RIPPLE_TRANSITION_CONFIG.enabled && stage !== 'open'}
+            mode={MELT_TRANSITION_CONFIG.mode}
+            scale={MELT_TRANSITION_CONFIG.scale}
+            intensity={MELT_TRANSITION_CONFIG.intensity}
+            aberration={MELT_TRANSITION_CONFIG.aberration}
+            drift={MELT_TRANSITION_CONFIG.drift}
+            rippleEnabled={stage !== 'open'}
+            rippleBrushSize={MELT_TRANSITION_CONFIG.rippleBrushSize}
+            rippleStrength={MELT_TRANSITION_CONFIG.rippleStrength}
+            rippleSwirl={MELT_TRANSITION_CONFIG.rippleSwirl}
+            rippleRings={MELT_TRANSITION_CONFIG.rippleRings}
+            rippleSpread={MELT_TRANSITION_CONFIG.rippleSpread}
+            rippleFade={MELT_TRANSITION_CONFIG.rippleFade}
+            rippleSpacing={MELT_TRANSITION_CONFIG.rippleSpacing}
+            rippleClickStrength={MELT_TRANSITION_CONFIG.rippleClickStrength}
+            rippleDispersion={MELT_TRANSITION_CONFIG.rippleDispersion}
+            rippleGlint={MELT_TRANSITION_CONFIG.rippleGlint}
+            rippleTint={MELT_TRANSITION_CONFIG.rippleTint}
+            rippleTintAmount={MELT_TRANSITION_CONFIG.rippleTintAmount}
+            rippleHighlightColor={MELT_TRANSITION_CONFIG.rippleHighlightColor}
+            rippleQuality={MELT_TRANSITION_CONFIG.rippleQuality}
             onReady={() => setCanvasReady(true)}
             className="relative z-10 h-full w-full"
           />
         )}
 
-        {/* Subtle clickable enter / scroll cue fading away as wipe begins */}
+        {/* Subtle clickable enter / scroll cue fading away as melt begins */}
         <div
           ref={cueRef}
           className="absolute inset-x-0 bottom-0 z-30 flex justify-center pb-8 transition-opacity duration-150 sm:pb-11"
@@ -179,11 +177,7 @@ export default function App() {
             type="button"
             onClick={(e) => {
               e.stopPropagation();
-              const rect = e.currentTarget.getBoundingClientRect();
-              revealDetails({
-                x: (rect.left + rect.width / 2) / Math.max(window.innerWidth, 1),
-                y: 1 - (rect.top + rect.height / 2) / Math.max(window.innerHeight, 1),
-              });
+              revealDetails();
             }}
             className="group flex min-h-[44px] cursor-pointer flex-col items-center gap-2.5 px-4 py-2 text-center transition-opacity duration-200 hover:opacity-100"
             style={{ color: '#f5f5f2' }}
