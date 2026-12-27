@@ -38,6 +38,11 @@ export interface CapabilityItem {
   description: string;
 }
 
+export const CANVAS_ARTWORK = {
+  src: '/assets/aistudio/521902b9-5af2-40f5-9f32-35725701ba77_24135f2a.webp',
+  alt: 'Swirling concentric pattern of shimmering golden glass mosaic tiles catching warm highlights',
+};
+
 export const HERO_ARTWORK = {
   src: '/src/assets/images/hero_artwork_entry_1798199400271.jpg',
   alt: 'Intersecting cobalt, charcoal, and halftone geometric arcs silkscreened on off-white cotton paper',

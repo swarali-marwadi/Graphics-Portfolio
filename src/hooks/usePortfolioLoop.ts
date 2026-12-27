@@ -8,7 +8,8 @@ export type OverlayStage = 'covered' | 'revealing' | 'open' | 'restoring';
 interface UsePortfolioLoopOptions {
   meltRef: RefObject<MeltOverlayHandle | null>;
   overlayRef: RefObject<HTMLDivElement | null>;
-  cueRef: RefObject<HTMLDivElement | null>;
+  heroTitleRef?: RefObject<HTMLDivElement | null>;
+  cueRef?: RefObject<HTMLDivElement | null>;
   topPullBarRef?: RefObject<HTMLDivElement | null>;
   config: MeltTransitionConfig;
   /** Pause overlay triggers while a modal or lightbox is open. */
@@ -50,6 +51,7 @@ const isEditableElement = (target: EventTarget | null): boolean => {
 export function usePortfolioLoop({
   meltRef,
   overlayRef,
+  heroTitleRef,
   cueRef,
   topPullBarRef,
   config,
@@ -129,7 +131,8 @@ export function usePortfolioLoop({
       progressProxyRef.current.value = clamped;
 
       const overlay = overlayRef.current;
-      const cue = cueRef.current;
+      const heroTitle = heroTitleRef?.current;
+      const cue = cueRef?.current;
       const isReduced = reducedMotionRef.current;
 
       if (overlay) {
@@ -145,6 +148,22 @@ export function usePortfolioLoop({
         }
       }
 
+      if (heroTitle) {
+        // Visible at progress = 0, completely dissolved by progress >= 0.45
+        const rawFade = Math.max(0, 1 - clamped / 0.45);
+        const easedOpacity = rawFade * rawFade;
+        if (rawFade <= 0.001) {
+          heroTitle.style.visibility = 'hidden';
+          heroTitle.style.opacity = '0';
+        } else {
+          heroTitle.style.visibility = 'visible';
+          heroTitle.style.opacity = String(easedOpacity);
+          heroTitle.style.transform = isReduced
+            ? 'none'
+            : `translate3d(0, ${(1 - rawFade) * -14}px, 0) scale(${1 + (1 - rawFade) * 0.03})`;
+        }
+      }
+
       if (cue) {
         const cueOpacity = Math.max(0, 1 - clamped * 5.2);
         cue.style.opacity = String(cueOpacity);
@@ -156,17 +175,20 @@ export function usePortfolioLoop({
         meltRef.current?.setProgress(clamped);
       }
     },
-    [cueRef, meltRef, overlayRef]
+    [cueRef, heroTitleRef, meltRef, overlayRef]
   );
 
-  // Sync body scroll lock strictly while Layer 2 is active (released immediately at progress = 1)
+  // Sync scroll lock on both html and body strictly while Layer 2 is active
   useEffect(() => {
     if (stage === 'open') {
+      document.documentElement.style.overflow = '';
       document.body.style.overflow = '';
     } else {
+      document.documentElement.style.overflow = 'hidden';
       document.body.style.overflow = 'hidden';
     }
     return () => {
+      document.documentElement.style.overflow = '';
       document.body.style.overflow = '';
     };
   }, [stage]);

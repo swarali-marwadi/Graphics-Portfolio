@@ -1,5 +1,15 @@
 @import "tailwindcss";
 
+@font-face {
+  font-family: "Notable";
+  src:
+    url("/fonts/Notable-Regular.woff2") format("woff2"),
+    url("/fonts/Notable-Regular.ttf") format("truetype");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
 :root {
   /* Palette — 60% neutral archival paper, 30% carbon/slate structure, 10% cobalt focal accent */
   --color-canvas: #f5f5f2;
@@ -15,7 +25,19 @@
   --color-accent-ink: #ffffff;
   --color-entry-scrim: rgba(17, 17, 16, 0.56);
 
+  /* Details Page — Swapped Pineapple Gold & Deep Crimson palette */
+  --details-bg: #E9BB4F;
+  --details-ink: #6E1619;
+  --details-ink-muted: rgba(110, 22, 25, 0.72);
+  --details-border: rgba(110, 22, 25, 0.24);
+  --details-border-strong: rgba(110, 22, 25, 0.44);
+  --details-card-bg: #E2A823;
+  --details-card-bg-hover: #DDA11B;
+  --details-card-shadow: 0 10px 26px -18px rgba(72, 18, 12, 0.30);
+  --details-card-shadow-hover: 0 22px 40px -20px rgba(72, 18, 12, 0.42);
+
   /* Typography */
+  --font-notable: "Notable", "Bricolage Grotesque", ui-serif, Georgia, serif;
   --font-display: "Bricolage Grotesque", ui-sans-serif, system-ui, sans-serif;
   --font-serif: "Fraunces", ui-serif, Georgia, serif;
   --font-body: "DM Sans", ui-sans-serif, system-ui, sans-serif;
@@ -39,10 +61,12 @@
 
 @layer base {
   html {
-    background-color: var(--color-canvas);
-    color: var(--color-ink);
+    background-color: var(--details-bg);
+    color: var(--details-ink);
     font-family: var(--font-body);
     overflow-x: clip;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     text-rendering: optimizeLegibility;
@@ -50,9 +74,18 @@
 
   body {
     margin: 0;
-    background-color: var(--color-canvas);
-    color: var(--color-ink);
+    background-color: var(--details-bg);
+    color: var(--details-ink);
     overflow-x: clip;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+
+  html::-webkit-scrollbar,
+  body::-webkit-scrollbar {
+    display: none;
+    width: 0;
+    height: 0;
   }
 
   ::selection {
@@ -72,6 +105,14 @@
 
 .font-serif-editorial {
   font-family: var(--font-serif);
+}
+
+.font-display-hero {
+  font-family: var(--font-notable);
+  font-style: normal;
+  font-weight: 400;
+  text-transform: uppercase;
+  font-synthesis: none;
 }
 
 .font-body {

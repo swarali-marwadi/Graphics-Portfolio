@@ -1,113 +1,46 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
-import {
-  ArrowDown,
-  ArrowUpRight,
-  Check,
-  ChevronDown,
-  Copy,
-  Layers,
-} from 'lucide-react';
-import { Header } from './components/Header';
-import { InquiryModal } from './components/InquiryModal';
-import { MediaFrame } from './components/MediaFrame';
-import { PortfolioLightbox } from './components/PortfolioLightbox';
+import { useRef, useState } from 'react';
+import { Layers } from 'lucide-react';
 import MeltOverlay, { type MeltOverlayHandle } from './components/MeltOverlay';
+import { TiltedCard } from './components/TiltedCard';
 import { MELT_TRANSITION_CONFIG } from './config/meltConfig';
+import { CANVAS_ARTWORK } from './data/portfolio';
 import { usePortfolioLoop } from './hooks/usePortfolioLoop';
-import {
-  ARCHIVE_ENTRIES,
-  CAPABILITIES,
-  HERO_ARTWORK,
-  PORTFOLIO_PROJECTS,
-  RECOGNITION_LIST,
-  STUDIO_EMAIL,
-  STUDIO_METRICS,
-  TESTIMONIAL,
-  type Discipline,
-  type PortfolioProject,
-} from './data/portfolio';
 
-const FILTER_OPTIONS: Discipline[] = ['All', 'Identity', 'Editorial', 'Packaging', 'Poster'];
+const skeletonCardClass = 'rounded-[22px] border sm:rounded-[26px]';
+
+const tiltConfig = {
+  perspective: 800,
+  rotateAmplitude: 8,
+  scaleOnHover: 1.025,
+};
 
 export default function App() {
-  const [activeFilter, setActiveFilter] = useState<Discipline>('All');
-  const [selectedProjectIndex, setSelectedProjectIndex] = useState<number | null>(null);
-  const [expandedArchiveId, setExpandedArchiveId] = useState<string | null>(null);
-  const [inquiryOpen, setInquiryOpen] = useState(false);
-  const [emailCopied, setEmailCopied] = useState(false);
   const [canvasReady, setCanvasReady] = useState(false);
 
   const meltRef = useRef<MeltOverlayHandle | null>(null);
   const overlayRef = useRef<HTMLDivElement | null>(null);
-  const cueRef = useRef<HTMLDivElement | null>(null);
+  const heroTitleRef = useRef<HTMLDivElement | null>(null);
   const topPullBarRef = useRef<HTMLDivElement | null>(null);
-  const copyTimerRef = useRef<number | null>(null);
 
-  const isModalOpen = selectedProjectIndex !== null || inquiryOpen;
-
-  const {
-    stage,
-    reducedMotion,
-    revealDetails,
-    showOverlay,
-    scrollToSection,
-  } = usePortfolioLoop({
+  const { stage, reducedMotion, showOverlay } = usePortfolioLoop({
     meltRef,
     overlayRef,
-    cueRef,
+    heroTitleRef,
     topPullBarRef,
     config: MELT_TRANSITION_CONFIG,
-    paused: isModalOpen,
   });
-
-  // Filtered projects list
-  const filteredProjects = useMemo(() => {
-    if (activeFilter === 'All') return PORTFOLIO_PROJECTS;
-    return PORTFOLIO_PROJECTS.filter((project) => project.discipline === activeFilter);
-  }, [activeFilter]);
-
-  const activeLightboxProject: PortfolioProject | null =
-    selectedProjectIndex !== null ? PORTFOLIO_PROJECTS[selectedProjectIndex] ?? null : null;
-
-  const openProjectLightbox = (projectId: string) => {
-    const idx = PORTFOLIO_PROJECTS.findIndex((p) => p.id === projectId);
-    if (idx !== -1) setSelectedProjectIndex(idx);
-  };
-
-  const handleCopyEmail = async () => {
-    try {
-      await navigator.clipboard.writeText(STUDIO_EMAIL);
-    } catch {
-      // Fallback for restricted clipboard contexts
-      const temp = document.createElement('textarea');
-      temp.value = STUDIO_EMAIL;
-      document.body.appendChild(temp);
-      temp.select();
-      document.execCommand('copy');
-      document.body.removeChild(temp);
-    }
-    setEmailCopied(true);
-    if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current);
-    copyTimerRef.current = window.setTimeout(() => setEmailCopied(false), 2400);
-  };
-
-  useEffect(() => {
-    return () => {
-      if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current);
-    };
-  }, []);
 
   return (
     <div
       className="relative w-full"
-      style={{ backgroundColor: 'var(--color-canvas)', color: 'var(--color-ink)' }}
+      style={{ backgroundColor: 'var(--details-bg)', color: 'var(--details-ink)' }}
     >
       {/* Subtle 2px top edge indicator responding to upward pull intent while resting at scrollY <= 2 */}
       <div
         ref={topPullBarRef}
         aria-hidden="true"
         className="pointer-events-none fixed inset-x-0 top-0 z-50 h-[2px] origin-left opacity-0 transition-[transform,opacity] duration-150 ease-out"
-        style={{ backgroundColor: 'var(--color-accent)', transform: 'scaleX(0)' }}
+        style={{ backgroundColor: 'var(--details-ink)', transform: 'scaleX(0)' }}
       />
 
       {/* Layer 2 (overlay, 100svh fixed): Unified melt dissolve + additive interactive water ripples */}
@@ -122,27 +55,18 @@ export default function App() {
       >
         {/* Static fallback rendered only before WebGL upload or under prefers-reduced-motion */}
         {(!canvasReady || reducedMotion) && (
-          <>
-            <img
-              src={HERO_ARTWORK.src}
-              alt={HERO_ARTWORK.alt}
-              referrerPolicy="no-referrer"
-              className="absolute inset-0 h-full w-full object-cover"
-            />
-            <div
-              className="pointer-events-none absolute inset-x-0 bottom-0 h-56"
-              style={{
-                background:
-                  'linear-gradient(to top, rgba(17, 17, 16, 0.56) 0%, rgba(17, 17, 16, 0.16) 55%, transparent 100%)',
-              }}
-            />
-          </>
+          <img
+            src={CANVAS_ARTWORK.src}
+            alt={CANVAS_ARTWORK.alt}
+            referrerPolicy="no-referrer"
+            className="absolute inset-0 h-full w-full object-cover"
+          />
         )}
 
         {!reducedMotion && (
           <MeltOverlay
             ref={meltRef}
-            src={HERO_ARTWORK.src}
+            src={CANVAS_ARTWORK.src}
             mode={MELT_TRANSITION_CONFIG.mode}
             scale={MELT_TRANSITION_CONFIG.scale}
             intensity={MELT_TRANSITION_CONFIG.intensity}
@@ -168,640 +92,216 @@ export default function App() {
           />
         )}
 
-        {/* Subtle clickable enter / scroll cue fading away as melt begins */}
+        {/* Editorial Display Hero Title Overlay (pointer-events: none so canvas ripples remain unobstructed) */}
         <div
-          ref={cueRef}
-          className="absolute inset-x-0 bottom-0 z-30 flex justify-center pb-8 transition-opacity duration-150 sm:pb-11"
+          ref={heroTitleRef}
+          aria-hidden={stage === 'open'}
+          className="pointer-events-none absolute inset-0 z-20 flex select-none flex-col items-center justify-center px-4 text-center will-change-[opacity,transform] sm:px-8"
         >
-          <button
-            type="button"
-            onClick={(e) => {
-              e.stopPropagation();
-              revealDetails();
+          {/* Soft edgeless warm ambient vignette for strong contrast across bright gold mosaic highlights */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0"
+            style={{
+              background:
+                'radial-gradient(ellipse 68% 48% at 50% 50%, rgba(20, 12, 3, 0.56) 0%, rgba(20, 12, 3, 0.24) 50%, transparent 78%)',
             }}
-            className="group flex min-h-[44px] cursor-pointer flex-col items-center gap-2.5 px-4 py-2 text-center transition-opacity duration-200 hover:opacity-100"
-            style={{ color: '#f5f5f2' }}
-          >
-            <span className="text-sm font-medium tracking-wide drop-shadow-sm">
-              Scroll to enter
-            </span>
-            <span className="animate-cue-drift flex flex-col items-center">
-              <span className="h-6 w-px bg-white/75" aria-hidden="true" />
-              <ArrowDown className="h-3.5 w-3.5 -mt-1 text-white/90" aria-hidden="true" />
-            </span>
-          </button>
+          />
+
+          <div className="relative flex w-full max-w-[94vw] flex-col items-center">
+            <h2
+              className="font-display-hero"
+              style={{
+                fontSize: 'clamp(1.75rem, 6.4vw, 5.75rem)',
+                lineHeight: 1.3,
+                letterSpacing: '0.01em',
+                color: '#fcfaf2',
+                textShadow:
+                  '0 2px 12px rgba(18, 10, 2, 0.62), 0 12px 38px rgba(18, 10, 2, 0.48)',
+              }}
+            >
+              <span className="block">Hello,</span>
+              <span className="block">I'm Swarali</span>
+            </h2>
+
+            <p
+              className="font-body mt-5 text-[11px] font-medium uppercase tracking-[0.26em] sm:mt-7 sm:text-xs"
+              style={{
+                color: 'rgba(252, 250, 242, 0.94)',
+                textShadow: '0 1px 10px rgba(18, 10, 2, 0.72)',
+              }}
+            >
+              Graphic Design · Zurich &amp; Vienna
+            </p>
+          </div>
         </div>
       </div>
 
-      {/* Layer 1 (underneath): Full portfolio details page in normal document flow */}
+      {/* Layer 1 (underneath): Stripped-down Pineapple & Crimson rounded-card skeleton in normal document flow */}
       <div
         id="portfolio-layer"
-        className="relative z-10 w-full"
-        style={{ backgroundColor: 'var(--color-canvas)' }}
+        className="relative z-10 min-h-[100svh] w-full"
+        style={{ backgroundColor: 'var(--details-bg)', color: 'var(--details-ink)' }}
       >
-        <Header
-          visible={true}
-          onWordmarkClick={showOverlay}
-          onOpenInquiry={() => setInquiryOpen(true)}
-          onNavigateSection={scrollToSection}
-        />
+        {/* Minimal manual Canvas / Reflection toggle header */}
+        <header
+          className="sticky top-0 z-30 border-b backdrop-blur-md"
+          style={{
+            backgroundColor: 'color-mix(in srgb, var(--details-bg) 88%, transparent)',
+            borderColor: 'var(--details-border)',
+          }}
+        >
+          <div className="mx-auto flex h-16 max-w-[1440px] items-center justify-between px-4 sm:px-6 lg:px-8">
+            <button
+              type="button"
+              onClick={showOverlay}
+              className="font-display cursor-pointer whitespace-nowrap text-sm font-semibold uppercase tracking-[0.14em] transition-opacity hover:opacity-75"
+              style={{ color: 'var(--details-ink)' }}
+            >
+              Swarali
+            </button>
 
-        <main>
-          {/* Editorial Hero Split */}
-          <section className="border-b" style={{ borderColor: 'var(--color-rule)' }}>
-            <div className="container-editorial py-12 sm:py-16 lg:py-20">
-              <div className="grid grid-cols-1 gap-10 lg:grid-cols-12 lg:items-stretch lg:gap-12">
-                {/* Left Column: Hierarchy, discipline line, display title, primary CTA */}
-                <div className="flex flex-col justify-between gap-8 lg:col-span-6">
-                  <div>
-                    <p
-                      className="text-sm font-medium"
-                      style={{ color: 'var(--color-muted)' }}
-                    >
-                      Graphic Design · Editorial Identity &amp; Type Direction
-                    </p>
+            <button
+              type="button"
+              onClick={showOverlay}
+              className="inline-flex min-h-[38px] cursor-pointer items-center gap-2 whitespace-nowrap rounded-full border px-4 py-1.5 text-xs font-medium uppercase tracking-[0.12em] transition-colors hover:bg-[var(--details-card-bg)]"
+              style={{
+                borderColor: 'var(--details-border-strong)',
+                color: 'var(--details-ink)',
+              }}
+            >
+              <Layers className="h-3.5 w-3.5" aria-hidden="true" />
+              Reflection
+            </button>
+          </div>
+        </header>
 
-                    <h1
-                      className="font-display text-balance mt-5 font-semibold tracking-tight"
-                      style={{
-                        fontSize: 'clamp(2.5rem, 4.8vw, 4.25rem)',
-                        lineHeight: 1.04,
-                        color: 'var(--color-ink)',
-                      }}
-                    >
-                      Form, rhythm, and printed restraint.
-                    </h1>
+        {/* Modular Asymmetric Rounded-Card Bento Skeleton */}
+        <main className="mx-auto w-full max-w-[1440px] px-4 py-5 sm:px-6 sm:py-6 lg:px-8 lg:py-7">
+          {/* Upper staggered bento band matching reference proportions */}
+          <div className="grid grid-cols-1 gap-4 sm:gap-5 lg:grid-cols-12">
+            {/* Left rail: narrow vertical anchor card + quiet open margin with subtle drafting line-art */}
+            <div className="flex flex-col gap-4 sm:gap-5 lg:col-span-2">
+              <TiltedCard
+                aria-hidden={true}
+                className={`${skeletonCardClass} min-h-[200px] lg:h-[300px]`}
+                {...tiltConfig}
+              />
 
-                    <p
-                      className="mt-6 max-w-[54ch] text-base leading-relaxed sm:text-[17px]"
-                      style={{ color: 'var(--color-ink-secondary)' }}
-                    >
-                      Independent graphic design practice crafting visual identities, architectural
-                      monographs, packaging, and Weltformat posters for cultural institutions and
-                      makers across Zurich and Vienna.
-                    </p>
-                  </div>
-
-                  <div className="flex flex-wrap items-center gap-4 pt-2">
-                    <a
-                      href="#work"
-                      onClick={(e) => {
-                        e.preventDefault();
-                        scrollToSection('#work');
-                      }}
-                      className="inline-flex min-h-[44px] items-center justify-center gap-2 whitespace-nowrap shrink-0 rounded-[var(--radius-control)] px-6 py-3 text-sm font-medium transition-colors duration-200"
-                      style={{
-                        backgroundColor: 'var(--color-ink)',
-                        color: 'var(--color-surface)',
-                      }}
-                    >
-                      View selected work
-                      <ArrowDown className="h-4 w-4" aria-hidden="true" />
-                    </a>
-
-                    <button
-                      type="button"
-                      onClick={showOverlay}
-                      className="inline-flex min-h-[44px] cursor-pointer items-center gap-2 whitespace-nowrap shrink-0 rounded-[var(--radius-control)] px-4 py-2.5 text-sm font-medium transition-colors duration-200 hover:bg-black/5"
-                      style={{ color: 'var(--color-ink-secondary)' }}
-                    >
-                      <Layers className="h-4 w-4" aria-hidden="true" />
-                      Reflection
-                    </button>
-                  </div>
-                </div>
-
-                {/* Right Column: Matching-height editorial artwork inset */}
-                <div className="lg:col-span-6">
-                  <button
-                    type="button"
-                    onClick={() => openProjectLightbox(PORTFOLIO_PROJECTS[0].id)}
-                    aria-label="Inspect featured monograph artwork"
-                    className="group relative block h-full w-full cursor-pointer overflow-hidden rounded-[var(--radius-media)] border text-left"
-                    style={{ borderColor: 'var(--color-rule)' }}
-                  >
-                    <MediaFrame
-                      src={HERO_ARTWORK.src}
-                      alt={HERO_ARTWORK.alt}
-                      title="Study IV — Cobalt Arcs & Halftone Grid"
-                      className="aspect-[16/10] w-full lg:aspect-auto lg:h-full"
-                      imgClassName="group-hover:scale-[1.025]"
-                    />
-                    <div
-                      className="flex items-center justify-between gap-4 border-t px-4 py-3 text-xs"
-                      style={{
-                        backgroundColor: 'var(--color-surface)',
-                        borderColor: 'var(--color-rule)',
-                        color: 'var(--color-muted)',
-                      }}
-                    >
-                      <span className="truncate">{HERO_ARTWORK.caption}</span>
-                      <span className="inline-flex shrink-0 items-center gap-1 font-medium" style={{ color: 'var(--color-ink)' }}>
-                        Selected Work
-                        <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
-                      </span>
-                    </div>
-                  </button>
-                </div>
-              </div>
-
-              {/* Full-width editorial studio figures row below hero split */}
-              <dl
-                className="mt-12 grid grid-cols-2 gap-6 border-t pt-8 sm:mt-16 lg:grid-cols-4 lg:gap-8"
-                style={{ borderColor: 'var(--color-rule)' }}
+              {/* Low-contrast geometric margin line-art accent visible on desktop */}
+              <div
+                aria-hidden="true"
+                className="relative hidden flex-1 overflow-hidden lg:flex lg:items-center lg:justify-center"
               >
-                {STUDIO_METRICS.map((item) => (
-                  <div key={item.label}>
-                    <dt className="sr-only">{item.label}</dt>
-                    <dd
-                      className="font-display tabular-nums text-2xl font-semibold tracking-tight sm:text-3xl"
-                      style={{ color: 'var(--color-ink)' }}
-                    >
-                      {item.value}
-                    </dd>
-                    <p className="mt-1.5 text-sm" style={{ color: 'var(--color-muted)' }}>
-                      {item.label}
-                    </p>
-                  </div>
-                ))}
-              </dl>
-            </div>
-          </section>
-
-          {/* Selected Work Section */}
-          <section
-            id="work"
-            className="border-b"
-            style={{
-              paddingBlock: 'var(--space-section)',
-              borderColor: 'var(--color-rule)',
-            }}
-          >
-            <div className="container-editorial">
-              <div className="flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
-                <div>
-                  <h2
-                    className="font-display text-balance text-3xl font-semibold tracking-tight sm:text-4xl"
-                    style={{ color: 'var(--color-ink)' }}
-                  >
-                    Selected work
-                  </h2>
-                  <p className="mt-2 max-w-[54ch] text-[15px]" style={{ color: 'var(--color-muted)' }}>
-                    Identity systems, publications, packaging, and exhibition graphics produced with
-                    attention to paper stock, ink density, and typographic longevity.
-                  </p>
-                </div>
-
-                {/* Interactive discipline filter segmented control */}
-                <div
-                  role="tablist"
-                  aria-label="Filter projects by discipline"
-                  className="inline-flex max-w-full flex-wrap items-center gap-1 rounded-[var(--radius-control)] p-1"
-                  style={{ backgroundColor: 'var(--color-surface-subtle)' }}
+                <svg
+                  viewBox="0 0 180 320"
+                  fill="none"
+                  className="h-full max-h-[340px] w-full opacity-[0.18]"
+                  style={{ color: 'var(--details-ink)' }}
                 >
-                  {FILTER_OPTIONS.map((discipline) => {
-                    const active = activeFilter === discipline;
-                    return (
-                      <button
-                        key={discipline}
-                        type="button"
-                        role="tab"
-                        aria-selected={active}
-                        onClick={() => setActiveFilter(discipline)}
-                        className="cursor-pointer whitespace-nowrap shrink-0 rounded-[6px] px-3.5 py-2 text-xs font-medium transition-colors duration-200"
-                        style={{
-                          backgroundColor: active ? 'var(--color-surface)' : 'transparent',
-                          color: active ? 'var(--color-ink)' : 'var(--color-muted)',
-                          boxShadow: active ? '0 1px 2px rgba(17,17,16,0.06)' : 'none',
-                        }}
-                      >
-                        {discipline === 'All' ? 'All work' : discipline}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-
-              {/* Asymmetric Editorial Portfolio Grid */}
-              <div className="mt-10 grid grid-cols-1 gap-x-8 gap-y-12 md:grid-cols-2 lg:grid-cols-12">
-                {filteredProjects.map((project, idx) => {
-                  const isHeroWide = activeFilter === 'All' && idx === 0;
-                  const isTallCompanion = activeFilter === 'All' && idx === 1;
-                  const spanClass = isHeroWide
-                    ? 'lg:col-span-7'
-                    : isTallCompanion
-                    ? 'lg:col-span-5'
-                    : 'lg:col-span-4';
-
-                  return (
-                    <article key={project.id} className={spanClass}>
-                      <button
-                        type="button"
-                        onClick={() => openProjectLightbox(project.id)}
-                        className="group block w-full cursor-pointer text-left"
-                      >
-                        <MediaFrame
-                          src={project.image}
-                          alt={project.imageAlt}
-                          title={project.title}
-                          className={`w-full rounded-[var(--radius-media)] border ${
-                            isHeroWide
-                              ? 'aspect-[4/3]'
-                              : isTallCompanion
-                              ? 'aspect-[4/3] lg:aspect-[4/4.3]'
-                              : 'aspect-[4/3]'
-                          }`}
-                          imgClassName="group-hover:scale-[1.03]"
-                        />
-
-                        <div className="mt-4 flex items-baseline justify-between gap-4">
-                          <div
-                            className="flex items-center gap-2 text-xs tabular-nums"
-                            style={{ color: 'var(--color-muted)' }}
-                          >
-                            <span>{project.index}</span>
-                            <span aria-hidden="true">·</span>
-                            <span>{project.discipline}</span>
-                            <span aria-hidden="true">·</span>
-                            <span>{project.year}</span>
-                          </div>
-                          <ArrowUpRight
-                            className="h-4 w-4 shrink-0 transition-transform duration-200 group-hover:-translate-y-0.5 group-hover:translate-x-0.5"
-                            style={{ color: 'var(--color-muted)' }}
-                            aria-hidden="true"
-                          />
-                        </div>
-
-                        <h3
-                          className="font-serif-editorial mt-1.5 text-xl font-normal tracking-tight sm:text-[22px]"
-                          style={{ color: 'var(--color-ink)' }}
-                        >
-                          {project.title}
-                        </h3>
-                        <p
-                          className="mt-1.5 max-w-[48ch] text-sm leading-relaxed"
-                          style={{ color: 'var(--color-muted)' }}
-                        >
-                          {project.summary}
-                        </p>
-                      </button>
-                    </article>
-                  );
-                })}
+                  <path
+                    d="M28 48 L48 48 M38 38 L38 58"
+                    stroke="currentColor"
+                    strokeWidth="1.25"
+                    strokeLinecap="round"
+                  />
+                  <rect
+                    x="104"
+                    y="72"
+                    width="34"
+                    height="34"
+                    rx="8"
+                    stroke="currentColor"
+                    strokeWidth="1.25"
+                  />
+                  <circle
+                    cx="54"
+                    cy="154"
+                    r="20"
+                    stroke="currentColor"
+                    strokeWidth="1.25"
+                    strokeDasharray="4 5"
+                  />
+                  <path
+                    d="M34 236 C68 208, 114 256, 146 218"
+                    stroke="currentColor"
+                    strokeWidth="1.25"
+                    strokeLinecap="round"
+                  />
+                  <path
+                    d="M118 278 L138 278 M128 268 L128 288"
+                    stroke="currentColor"
+                    strokeWidth="1.25"
+                    strokeLinecap="round"
+                  />
+                  <circle cx="42" cy="276" r="3" fill="currentColor" />
+                  <circle cx="140" cy="46" r="2.5" fill="currentColor" />
+                </svg>
               </div>
             </div>
-          </section>
 
-          {/* Scannable Archive Index Ledger */}
-          <section
-            id="index"
-            className="border-b"
-            style={{
-              paddingBlock: 'var(--space-section)',
-              borderColor: 'var(--color-rule)',
-            }}
-          >
-            <div className="container-editorial">
-              <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
-                <h2
-                  className="font-display text-3xl font-semibold tracking-tight"
-                  style={{ color: 'var(--color-ink)' }}
-                >
-                  Commission index
-                </h2>
-                <p className="text-sm" style={{ color: 'var(--color-muted)' }}>
-                  Select any row to inspect project specifications
-                </p>
-              </div>
-
-              <div className="mt-8 border-t" style={{ borderColor: 'var(--color-rule-strong)' }}>
-                {ARCHIVE_ENTRIES.map((entry) => {
-                  const isExpanded = expandedArchiveId === entry.id;
-                  return (
-                    <div
-                      key={entry.id}
-                      className="border-b transition-colors duration-150"
-                      style={{
-                        borderColor: 'var(--color-rule)',
-                        backgroundColor: isExpanded ? 'var(--color-surface)' : 'transparent',
-                      }}
-                    >
-                      <button
-                        type="button"
-                        aria-expanded={isExpanded}
-                        onClick={() =>
-                          setExpandedArchiveId((prev) => (prev === entry.id ? null : entry.id))
-                        }
-                        className="grid w-full cursor-pointer grid-cols-12 items-center gap-4 px-2 py-5 text-left transition-colors hover:bg-black/[0.02] sm:px-3"
-                      >
-                        <span
-                          className="col-span-2 text-xs tabular-nums sm:col-span-1 sm:text-sm"
-                          style={{ color: 'var(--color-muted)' }}
-                        >
-                          {entry.year}
-                        </span>
-                        <span
-                          className="font-serif-editorial col-span-8 text-base sm:col-span-4 sm:text-lg"
-                          style={{ color: 'var(--color-ink)' }}
-                        >
-                          {entry.title}
-                        </span>
-                        <span
-                          className="hidden text-sm sm:col-span-3 sm:block"
-                          style={{ color: 'var(--color-ink-secondary)' }}
-                        >
-                          {entry.client}
-                        </span>
-                        <span
-                          className="hidden text-sm md:col-span-3 md:block"
-                          style={{ color: 'var(--color-muted)' }}
-                        >
-                          {entry.discipline} · {entry.format}
-                        </span>
-                        <span className="col-span-2 flex justify-end sm:col-span-1">
-                          <ChevronDown
-                            className={`h-4 w-4 transition-transform duration-200 ${
-                              isExpanded ? 'rotate-180' : ''
-                            }`}
-                            style={{ color: 'var(--color-muted)' }}
-                            aria-hidden="true"
-                          />
-                        </span>
-                      </button>
-
-                      {isExpanded && (
-                        <div className="grid grid-cols-1 gap-4 px-2 pb-6 sm:grid-cols-12 sm:px-3">
-                          <div className="sm:col-start-2 sm:col-span-7">
-                            <p
-                              className="max-w-[62ch] text-sm leading-relaxed"
-                              style={{ color: 'var(--color-ink-secondary)' }}
-                            >
-                              {entry.note}
-                            </p>
-                          </div>
-                          <div
-                            className="flex flex-wrap gap-x-4 gap-y-1 text-xs sm:col-span-4 sm:justify-end sm:text-right"
-                            style={{ color: 'var(--color-muted)' }}
-                          >
-                            <span>{entry.client}</span>
-                            <span aria-hidden="true">·</span>
-                            <span>{entry.location}</span>
-                            <span aria-hidden="true">·</span>
-                            <span>{entry.format}</span>
-                          </div>
-                        </div>
-                      )}
-                    </div>
-                  );
-                })}
-              </div>
+            {/* Center column: wide top card + large showcase card below */}
+            <div className="flex flex-col gap-4 sm:gap-5 lg:col-span-7">
+              <TiltedCard
+                aria-hidden={true}
+                className={`${skeletonCardClass} min-h-[240px] lg:h-[300px]`}
+                {...tiltConfig}
+              />
+              <TiltedCard
+                aria-hidden={true}
+                className={`${skeletonCardClass} min-h-[300px] lg:h-[400px]`}
+                {...tiltConfig}
+              />
             </div>
-          </section>
 
-          {/* Practice, Capabilities & Recognition */}
-          <section
-            id="practice"
-            className="border-b"
-            style={{
-              paddingBlock: 'var(--space-section)',
-              borderColor: 'var(--color-rule)',
-            }}
-          >
-            <div className="container-editorial">
-              <div className="grid grid-cols-1 gap-14 lg:grid-cols-12 lg:gap-16">
-                {/* Left: Statement & Testimonial */}
-                <div className="flex flex-col justify-between gap-12 lg:col-span-5">
-                  <div>
-                    <h2
-                      className="font-display text-balance text-3xl font-semibold tracking-tight sm:text-4xl"
-                      style={{ color: 'var(--color-ink)' }}
-                    >
-                      Practice rooted in clarity and material craft.
-                    </h2>
-                    <p
-                      className="mt-5 max-w-[50ch] text-[15px] leading-relaxed"
-                      style={{ color: 'var(--color-ink-secondary)' }}
-                    >
-                      Trained in visual communication in Basel, Nadia Kovács collaborates directly
-                      with curators, architects, publishers, and independent founders. Every
-                      engagement pairs rigorous editorial structure with hands-on production—from
-                      optical typography to press-checking unbound signatures.
-                    </p>
-                  </div>
-
-                  <blockquote
-                    className="border-t pt-8"
-                    style={{ borderColor: 'var(--color-rule-strong)' }}
-                  >
-                    <p
-                      className="font-serif-editorial text-lg leading-relaxed"
-                      style={{ color: 'var(--color-ink)' }}
-                    >
-                      “{TESTIMONIAL.quote}”
-                    </p>
-                    <footer className="mt-4 text-sm" style={{ color: 'var(--color-muted)' }}>
-                      <strong className="font-medium" style={{ color: 'var(--color-ink)' }}>
-                        {TESTIMONIAL.author}
-                      </strong>{' '}
-                      · {TESTIMONIAL.role}
-                    </footer>
-                  </blockquote>
-                </div>
-
-                {/* Right: Disciplined Capabilities & Recognition */}
-                <div className="flex flex-col gap-12 lg:col-span-7">
-                  <div className="grid grid-cols-1 gap-8 sm:grid-cols-2">
-                    {CAPABILITIES.map((cap) => (
-                      <div
-                        key={cap.number}
-                        className="border-t pt-5"
-                        style={{ borderColor: 'var(--color-rule)' }}
-                      >
-                        <h3
-                          className="font-display text-base font-semibold tracking-tight"
-                          style={{ color: 'var(--color-ink)' }}
-                        >
-                          <span
-                            className="mr-2 tabular-nums font-medium"
-                            style={{ color: 'var(--color-muted)' }}
-                          >
-                            {cap.number}
-                          </span>
-                          {cap.title}
-                        </h3>
-                        <p
-                          className="mt-2.5 text-sm leading-relaxed"
-                          style={{ color: 'var(--color-muted)' }}
-                        >
-                          {cap.description}
-                        </p>
-                      </div>
-                    ))}
-                  </div>
-
-                  <div className="border-t pt-6" style={{ borderColor: 'var(--color-rule)' }}>
-                    <h3
-                      className="font-display text-sm font-semibold"
-                      style={{ color: 'var(--color-ink)' }}
-                    >
-                      Selected recognition
-                    </h3>
-                    <ul className="mt-4 border-t" style={{ borderColor: 'var(--color-rule)' }}>
-                      {RECOGNITION_LIST.map((item) => (
-                        <li
-                          key={item.honor}
-                          className="flex flex-col justify-between gap-1 border-b py-3 text-sm sm:flex-row sm:items-center"
-                          style={{ borderColor: 'var(--color-rule)' }}
-                        >
-                          <span style={{ color: 'var(--color-ink)' }}>
-                            <span
-                              className="mr-3 inline-block w-10 tabular-nums"
-                              style={{ color: 'var(--color-muted)' }}
-                            >
-                              {item.year}
-                            </span>
-                            {item.honor}
-                          </span>
-                          <span className="text-xs sm:text-sm" style={{ color: 'var(--color-muted)' }}>
-                            {item.project}
-                          </span>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                </div>
-              </div>
+            {/* Right column: tall portrait card + compact card below */}
+            <div className="flex flex-col gap-4 sm:gap-5 lg:col-span-3">
+              <TiltedCard
+                aria-hidden={true}
+                className={`${skeletonCardClass} min-h-[300px] lg:h-[430px]`}
+                {...tiltConfig}
+              />
+              <TiltedCard
+                aria-hidden={true}
+                className={`${skeletonCardClass} min-h-[190px] lg:h-[270px]`}
+                {...tiltConfig}
+              />
             </div>
-          </section>
+          </div>
 
-          {/* Contact Section */}
-          <section
-            id="contact"
-            style={{ paddingBlock: 'clamp(4.5rem, 8vw, 7rem)' }}
-          >
-            <div className="container-editorial">
-              <div className="flex flex-col items-start justify-between gap-8 md:flex-row md:items-end">
-                <div>
-                  <p className="text-sm" style={{ color: 'var(--color-muted)' }}>
-                    Commissions &amp; collaborations · Zurich / Vienna
-                  </p>
-                  <h2
-                    className="font-display text-balance mt-3 text-3xl font-semibold tracking-tight sm:text-5xl"
-                    style={{ color: 'var(--color-ink)' }}
-                  >
-                    Let’s build something worth keeping in print.
-                  </h2>
-                </div>
-
-                <div className="flex flex-wrap items-center gap-3">
-                  <button
-                    type="button"
-                    onClick={() => setInquiryOpen(true)}
-                    className="inline-flex min-h-[44px] cursor-pointer items-center justify-center whitespace-nowrap shrink-0 rounded-[var(--radius-control)] px-6 py-3 text-sm font-medium transition-colors"
-                    style={{
-                      backgroundColor: 'var(--color-accent)',
-                      color: 'var(--color-accent-ink)',
-                    }}
-                  >
-                    Start an inquiry
-                  </button>
-                  <button
-                    type="button"
-                    onClick={handleCopyEmail}
-                    className="inline-flex min-h-[44px] cursor-pointer items-center gap-2 whitespace-nowrap shrink-0 rounded-[var(--radius-control)] border px-5 py-3 text-sm font-medium transition-colors hover:bg-black/5"
-                    style={{
-                      borderColor: 'var(--color-rule-strong)',
-                      color: 'var(--color-ink)',
-                    }}
-                  >
-                    {emailCopied ? (
-                      <>
-                        <Check className="h-4 w-4" aria-hidden="true" />
-                        Copied email
-                      </>
-                    ) : (
-                      <>
-                        <Copy className="h-4 w-4" aria-hidden="true" />
-                        {STUDIO_EMAIL}
-                      </>
-                    )}
-                  </button>
-                </div>
-              </div>
-            </div>
-          </section>
+          {/* Lower dual horizontal rounded-card band */}
+          <div className="mt-4 grid grid-cols-1 gap-4 sm:mt-5 sm:gap-5 md:grid-cols-2">
+            <TiltedCard
+              aria-hidden={true}
+              className={`${skeletonCardClass} min-h-[240px] lg:h-[300px]`}
+              {...tiltConfig}
+            />
+            <TiltedCard
+              aria-hidden={true}
+              className={`${skeletonCardClass} min-h-[240px] lg:h-[300px]`}
+              {...tiltConfig}
+            />
+          </div>
         </main>
 
-        {/* Quiet Footer */}
-        <footer className="border-t" style={{ borderColor: 'var(--color-rule)' }}>
-          <div className="container-editorial flex flex-col items-start justify-between gap-4 py-8 text-sm sm:flex-row sm:items-center">
-            <p style={{ color: 'var(--color-muted)' }}>
-              © 2026 Nadia Kovács Graphic Design. All rights reserved.
-            </p>
-            <div className="flex flex-wrap items-center gap-6" style={{ color: 'var(--color-muted)' }}>
-              <a
-                href="#work"
-                onClick={(e) => {
-                  e.preventDefault();
-                  scrollToSection('#work');
-                }}
-                className="hover:underline hover:underline-offset-4"
-              >
-                Work
-              </a>
-              <a
-                href="#index"
-                onClick={(e) => {
-                  e.preventDefault();
-                  scrollToSection('#index');
-                }}
-                className="hover:underline hover:underline-offset-4"
-              >
-                Index
-              </a>
-              <a
-                href="#practice"
-                onClick={(e) => {
-                  e.preventDefault();
-                  scrollToSection('#practice');
-                }}
-                className="hover:underline hover:underline-offset-4"
-              >
-                Practice
-              </a>
-              <button
-                type="button"
-                onClick={showOverlay}
-                className="cursor-pointer font-medium hover:underline hover:underline-offset-4"
-                style={{ color: 'var(--color-ink)' }}
-              >
-                Reflection
-              </button>
-            </div>
+        {/* Minimal quiet footer (no bottom-of-page loop) */}
+        <footer
+          className="mt-2 border-t"
+          style={{ borderColor: 'var(--details-border)' }}
+        >
+          <div className="mx-auto flex max-w-[1440px] items-center justify-between px-4 py-6 text-xs uppercase tracking-[0.14em] sm:px-6 lg:px-8">
+            <span style={{ color: 'var(--details-ink-muted)' }}>Swarali</span>
+            <button
+              type="button"
+              onClick={showOverlay}
+              className="cursor-pointer font-medium transition-opacity hover:opacity-70"
+              style={{ color: 'var(--details-ink)' }}
+            >
+              Canvas
+            </button>
           </div>
         </footer>
       </div>
-
-      {/* Fullscreen Portfolio Lightbox */}
-      <PortfolioLightbox
-        project={activeLightboxProject}
-        totalProjects={PORTFOLIO_PROJECTS.length}
-        currentIndex={selectedProjectIndex ?? 0}
-        onClose={() => setSelectedProjectIndex(null)}
-        onPrev={() =>
-          setSelectedProjectIndex((prev) =>
-            prev === null ? 0 : (prev - 1 + PORTFOLIO_PROJECTS.length) % PORTFOLIO_PROJECTS.length
-          )
-        }
-        onNext={() =>
-          setSelectedProjectIndex((prev) =>
-            prev === null ? 0 : (prev + 1) % PORTFOLIO_PROJECTS.length
-          )
-        }
-      />
-
-      {/* Inquiry Modal */}
-      <InquiryModal open={inquiryOpen} onClose={() => setInquiryOpen(false)} />
     </div>
   );
 }

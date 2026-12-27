@@ -236,10 +236,6 @@ void main() {
     color += uRippleHighlight * spec * uRippleGlint * rippleWeight;
   }
 
-  // Subtle bottom gradient scrim for cue legibility (dissolves cleanly as melt opens)
-  float bottomShade = smoothstep(0.32, 0.0, uv.y) * 0.44 * (1.0 - smoothstep(0.0, 0.28, p));
-  color = mix(color, vec3(0.067, 0.067, 0.063), bottomShade);
-
   // Soft liquid edge sheen strictly along the melting contour
   if (p > 0.0001) {
     float meltEdge = 4.0 * m * (1.0 - m) * env;
