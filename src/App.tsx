@@ -1,10 +1,18 @@
-import { useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Layers } from 'lucide-react';
 import MeltOverlay, { type MeltOverlayHandle } from './components/MeltOverlay';
+import { StoriesPage } from './components/StoriesPage';
 import { TiltedCard } from './components/TiltedCard';
 import { MELT_TRANSITION_CONFIG } from './config/meltConfig';
 import { CANVAS_ARTWORK } from './data/portfolio';
 import { usePortfolioLoop } from './hooks/usePortfolioLoop';
+
+type AppRoute = 'home' | 'stories';
+
+const getRouteFromLocation = (): AppRoute => {
+  if (typeof window === 'undefined') return 'home';
+  return window.location.pathname.startsWith('/stories') ? 'stories' : 'home';
+};
 
 const skeletonCardClass = 'rounded-[22px] border sm:rounded-[26px]';
 
@@ -25,6 +33,7 @@ const tiltConfig = {
 };
 
 export default function App() {
+  const [route, setRoute] = useState<AppRoute>(getRouteFromLocation);
   const [canvasReady, setCanvasReady] = useState(false);
 
   const meltRef = useRef<MeltOverlayHandle | null>(null);
@@ -38,13 +47,36 @@ export default function App() {
     heroTitleRef,
     topPullBarRef,
     config: MELT_TRANSITION_CONFIG,
+    paused: route === 'stories',
+    initialStage: route === 'stories' ? 'open' : 'covered',
   });
 
+  useEffect(() => {
+    const handlePopState = () => {
+      setRoute(getRouteFromLocation());
+      window.scrollTo({ top: 0, behavior: 'auto' });
+    };
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
+  }, []);
+
+  const navigateTo = useCallback((path: '/' | '/stories') => {
+    const nextRoute: AppRoute = path === '/stories' ? 'stories' : 'home';
+    if (window.location.pathname !== path) {
+      window.history.pushState({}, '', path);
+    }
+    setRoute(nextRoute);
+    window.scrollTo({ top: 0, behavior: 'auto' });
+  }, []);
+
   return (
-    <div
-      className="relative w-full"
-      style={{ backgroundColor: 'var(--details-bg)', color: 'var(--details-ink)' }}
-    >
+    <>
+      {route === 'stories' && <StoriesPage onBack={() => navigateTo('/')} />}
+
+      <div
+        className={route === 'stories' ? 'hidden' : 'relative w-full'}
+        style={{ backgroundColor: 'var(--details-bg)', color: 'var(--details-ink)' }}
+      >
       {/* Subtle 2px top edge indicator responding to upward pull intent while resting at scrollY <= 2 */}
       <div
         ref={topPullBarRef}
@@ -196,14 +228,21 @@ export default function App() {
         >
           <div className="bento-mosaic" aria-label="Portfolio bento layout">
             {/* 1. Left tall card: col 1 / span 4, row 1 / span 2 */}
-            <TiltedCard
-              className={`${skeletonCardClass} ${cardLabelWrapClass} bento-slot-1 flex items-end justify-start`}
-              {...tiltConfig}
+            <button
+              type="button"
+              onClick={() => navigateTo('/stories')}
+              aria-label="Open Stories gallery"
+              className="bento-slot-1 block h-full w-full cursor-pointer rounded-[22px] text-left outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--details-ink)] sm:rounded-[26px]"
             >
-              <span className={cardLabelClass} style={cardLabelStyle}>
-                Stories
-              </span>
-            </TiltedCard>
+              <TiltedCard
+                className={`${skeletonCardClass} ${cardLabelWrapClass} flex h-full w-full items-end justify-start`}
+                {...tiltConfig}
+              >
+                <span className={cardLabelClass} style={cardLabelStyle}>
+                  Stories
+                </span>
+              </TiltedCard>
+            </button>
 
             {/* 2. Top-center wide card: col 5 / span 5, row 1 / span 1 */}
             <TiltedCard
@@ -312,6 +351,7 @@ export default function App() {
           </div>
         </footer>
       </div>
-    </div>
+      </div>
+    </>
   );
 }

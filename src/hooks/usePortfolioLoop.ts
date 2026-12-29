@@ -12,8 +12,10 @@ interface UsePortfolioLoopOptions {
   cueRef?: RefObject<HTMLDivElement | null>;
   topPullBarRef?: RefObject<HTMLDivElement | null>;
   config: MeltTransitionConfig;
-  /** Pause overlay triggers while a modal or lightbox is open. */
+  /** Pause overlay triggers while a modal, lightbox, or sub-route is open. */
   paused?: boolean;
+  /** Initial overlay stage on mount (defaults to 'covered'). */
+  initialStage?: OverlayStage;
 }
 
 interface UsePortfolioLoopResult {
@@ -56,12 +58,15 @@ export function usePortfolioLoop({
   topPullBarRef,
   config,
   paused = false,
+  initialStage = 'covered',
 }: UsePortfolioLoopOptions): UsePortfolioLoopResult {
-  const [stage, setStage] = useState<OverlayStage>('covered');
+  const [stage, setStage] = useState<OverlayStage>(initialStage);
   const [reducedMotion, setReducedMotion] = useState(false);
 
-  const stageRef = useRef<OverlayStage>('covered');
-  const progressProxyRef = useRef<{ value: number }>({ value: 0 });
+  const stageRef = useRef<OverlayStage>(initialStage);
+  const progressProxyRef = useRef<{ value: number }>({
+    value: initialStage === 'open' ? 1 : 0,
+  });
   const tweenRef = useRef<gsap.core.Tween | null>(null);
   const reducedMotionRef = useRef(false);
   const pausedRef = useRef(paused);
@@ -178,9 +183,9 @@ export function usePortfolioLoop({
     [cueRef, heroTitleRef, meltRef, overlayRef]
   );
 
-  // Sync scroll lock on both html and body strictly while Layer 2 is active
+  // Sync scroll lock on both html and body strictly while Layer 2 is active and unpaused
   useEffect(() => {
-    if (stage === 'open') {
+    if (stage === 'open' || paused) {
       document.documentElement.style.overflow = '';
       document.body.style.overflow = '';
     } else {
@@ -191,7 +196,7 @@ export function usePortfolioLoop({
       document.documentElement.style.overflow = '';
       document.body.style.overflow = '';
     };
-  }, [stage]);
+  }, [stage, paused]);
 
   // Observe prefers-reduced-motion dynamically
   useEffect(() => {
@@ -214,7 +219,7 @@ export function usePortfolioLoop({
 
   // Initial sync + cleanup on unmount
   useEffect(() => {
-    applyProgress(0);
+    applyProgress(progressProxyRef.current.value);
     return () => {
       stopTween();
       if (topPullDecayTimerRef.current !== null) {
