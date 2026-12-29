@@ -1,3 +1,5 @@
+import canvasArtworkSrc from '../assets/images/Gemini_Generated_Image_5a1d5128bb1b5665.png';
+
 export type Discipline = 'All' | 'Identity' | 'Editorial' | 'Packaging' | 'Poster';
 
 export interface PortfolioProject {
@@ -39,8 +41,8 @@ export interface CapabilityItem {
 }
 
 export const CANVAS_ARTWORK = {
-  src: '/assets/aistudio/521902b9-5af2-40f5-9f32-35725701ba77_24135f2a.webp',
-  alt: 'Swirling concentric pattern of shimmering golden glass mosaic tiles catching warm highlights',
+  src: canvasArtworkSrc,
+  alt: 'Watercolor illustration of a warm golden sun with swirling rays across a white background',
 };
 
 export const HERO_ARTWORK = {

@@ -36,6 +36,9 @@
   --color-accent-ink: #ffffff;
   --color-entry-scrim: rgba(17, 17, 16, 0.56);
 
+  /* Canvas Hero — Warm golden-ochre/amber ink matching the watercolor sun */
+  --canvas-ink: #E0A626;
+
   /* Details Page — Swapped Pineapple Gold & Deep Crimson palette */
   --details-bg: #E9BB4F;
   --details-ink: #6E1619;
@@ -136,6 +139,15 @@
   font-synthesis: none;
   line-height: 0.96;
   letter-spacing: 0.015em;
+}
+
+.font-tall-canvas {
+  font-family: var(--font-tall);
+  font-style: normal;
+  font-weight: 400;
+  text-transform: uppercase;
+  font-synthesis: none;
+  color: var(--canvas-ink);
 }
 
 .font-body {

@@ -134,48 +134,38 @@ export default function App() {
           />
         )}
 
-        {/* Editorial Display Hero Title Overlay (pointer-events: none so canvas ripples remain unobstructed) */}
+        {/* Watercolor sun display typography overlay (pointer-events: none so canvas ripples remain unobstructed) */}
         <div
           ref={heroTitleRef}
           aria-hidden={stage === 'open'}
-          className="pointer-events-none absolute inset-0 z-20 flex select-none flex-col items-center justify-center px-4 text-center will-change-[opacity,transform] sm:px-8"
+          className="pointer-events-none absolute inset-0 z-20 flex select-none flex-col items-start justify-between text-left will-change-[opacity,transform]"
+          style={{
+            paddingBlock: 'clamp(1.75rem, 5.5svh, 4.5rem)',
+            paddingInline: 'clamp(1.5rem, 4.5vw, 4.5rem)',
+          }}
         >
-          {/* Soft edgeless warm ambient vignette for strong contrast across bright gold mosaic highlights */}
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-0"
+          <h2
+            className="font-tall-canvas pointer-events-none max-w-[92vw] text-left"
             style={{
-              background:
-                'radial-gradient(ellipse 68% 48% at 50% 50%, rgba(20, 12, 3, 0.56) 0%, rgba(20, 12, 3, 0.24) 50%, transparent 78%)',
+              fontSize: 'clamp(3.25rem, 7.5vw, 7rem)',
+              lineHeight: 1.16,
+              letterSpacing: '0.02em',
             }}
-          />
+          >
+            <span className="block">HELLO,</span>
+            <span className="block">I&apos;M SWARALI</span>
+          </h2>
 
-          <div className="relative flex w-full max-w-[94vw] flex-col items-center">
-            <h2
-              className="font-display-hero"
-              style={{
-                fontSize: 'clamp(1.75rem, 6.4vw, 5.75rem)',
-                lineHeight: 1.3,
-                letterSpacing: '0.01em',
-                color: '#fcfaf2',
-                textShadow:
-                  '0 2px 12px rgba(18, 10, 2, 0.62), 0 12px 38px rgba(18, 10, 2, 0.48)',
-              }}
-            >
-              <span className="block">Hello,</span>
-              <span className="block">I'm Swarali</span>
-            </h2>
-
-            <p
-              className="font-body mt-5 text-[11px] font-medium uppercase tracking-[0.26em] sm:mt-7 sm:text-xs"
-              style={{
-                color: 'rgba(252, 250, 242, 0.94)',
-                textShadow: '0 1px 10px rgba(18, 10, 2, 0.72)',
-              }}
-            >
-              Graphic Design · Zurich &amp; Vienna
-            </p>
-          </div>
+          <p
+            className="font-tall-canvas pointer-events-none max-w-[92vw] text-left sm:whitespace-nowrap"
+            style={{
+              fontSize: 'clamp(1.35rem, 3.3vw, 3.1rem)',
+              lineHeight: 1.15,
+              letterSpacing: '0.025em',
+            }}
+          >
+            AND I TOO, AM IN LOVE WITH THE SUN
+          </p>
         </div>
       </div>
 
