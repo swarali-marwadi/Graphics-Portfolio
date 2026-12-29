@@ -39,7 +39,7 @@ export function TiltedCard({
   children,
   className = '',
   style,
-  rotateAmplitude = 8,
+  rotateAmplitude = 5,
   scaleOnHover = 1.025,
   perspective = 800,
   'aria-hidden': ariaHidden,

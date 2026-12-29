@@ -8,9 +8,19 @@ import { usePortfolioLoop } from './hooks/usePortfolioLoop';
 
 const skeletonCardClass = 'rounded-[22px] border sm:rounded-[26px]';
 
+const cardLabelWrapClass = 'p-5 sm:p-6 lg:p-7';
+
+const cardLabelClass =
+  'font-tall-label pointer-events-none select-none whitespace-nowrap';
+
+const cardLabelStyle = {
+  fontSize: 'clamp(2.35rem, 4.4vw, 4rem)',
+  color: 'var(--details-ink)',
+};
+
 const tiltConfig = {
   perspective: 800,
-  rotateAmplitude: 8,
+  rotateAmplitude: 7,
   scaleOnHover: 1.025,
 };
 
@@ -151,7 +161,10 @@ export default function App() {
             borderColor: 'var(--details-border)',
           }}
         >
-          <div className="mx-auto flex h-16 max-w-[1440px] items-center justify-between px-4 sm:px-6 lg:px-8">
+          <div
+            className="mx-auto flex h-16 max-w-[1440px] items-center justify-between"
+            style={{ paddingInline: 'var(--grid-gap)' }}
+          >
             <button
               type="button"
               onClick={showOverlay}
@@ -176,120 +189,117 @@ export default function App() {
           </div>
         </header>
 
-        {/* Modular Asymmetric Rounded-Card Bento Skeleton */}
-        <main className="mx-auto w-full max-w-[1440px] px-4 py-5 sm:px-6 sm:py-6 lg:px-8 lg:py-7">
-          {/* Upper staggered bento band matching reference proportions */}
-          <div className="grid grid-cols-1 gap-4 sm:gap-5 lg:grid-cols-12">
-            {/* Left rail: narrow vertical anchor card + quiet open margin with subtle drafting line-art */}
-            <div className="flex flex-col gap-4 sm:gap-5 lg:col-span-2">
-              <TiltedCard
-                aria-hidden={true}
-                className={`${skeletonCardClass} min-h-[200px] lg:h-[300px]`}
-                {...tiltConfig}
-              />
-
-              {/* Low-contrast geometric margin line-art accent visible on desktop */}
-              <div
-                aria-hidden="true"
-                className="relative hidden flex-1 overflow-hidden lg:flex lg:items-center lg:justify-center"
-              >
-                <svg
-                  viewBox="0 0 180 320"
-                  fill="none"
-                  className="h-full max-h-[340px] w-full opacity-[0.18]"
-                  style={{ color: 'var(--details-ink)' }}
-                >
-                  <path
-                    d="M28 48 L48 48 M38 38 L38 58"
-                    stroke="currentColor"
-                    strokeWidth="1.25"
-                    strokeLinecap="round"
-                  />
-                  <rect
-                    x="104"
-                    y="72"
-                    width="34"
-                    height="34"
-                    rx="8"
-                    stroke="currentColor"
-                    strokeWidth="1.25"
-                  />
-                  <circle
-                    cx="54"
-                    cy="154"
-                    r="20"
-                    stroke="currentColor"
-                    strokeWidth="1.25"
-                    strokeDasharray="4 5"
-                  />
-                  <path
-                    d="M34 236 C68 208, 114 256, 146 218"
-                    stroke="currentColor"
-                    strokeWidth="1.25"
-                    strokeLinecap="round"
-                  />
-                  <path
-                    d="M118 278 L138 278 M128 268 L128 288"
-                    stroke="currentColor"
-                    strokeWidth="1.25"
-                    strokeLinecap="round"
-                  />
-                  <circle cx="42" cy="276" r="3" fill="currentColor" />
-                  <circle cx="140" cy="46" r="2.5" fill="currentColor" />
-                </svg>
-              </div>
-            </div>
-
-            {/* Center column: wide top card + large showcase card below */}
-            <div className="flex flex-col gap-4 sm:gap-5 lg:col-span-7">
-              <TiltedCard
-                aria-hidden={true}
-                className={`${skeletonCardClass} min-h-[240px] lg:h-[300px]`}
-                {...tiltConfig}
-              />
-              <TiltedCard
-                aria-hidden={true}
-                className={`${skeletonCardClass} min-h-[300px] lg:h-[400px]`}
-                {...tiltConfig}
-              />
-            </div>
-
-            {/* Right column: tall portrait card + compact card below */}
-            <div className="flex flex-col gap-4 sm:gap-5 lg:col-span-3">
-              <TiltedCard
-                aria-hidden={true}
-                className={`${skeletonCardClass} min-h-[300px] lg:h-[430px]`}
-                {...tiltConfig}
-              />
-              <TiltedCard
-                aria-hidden={true}
-                className={`${skeletonCardClass} min-h-[190px] lg:h-[270px]`}
-                {...tiltConfig}
-              />
-            </div>
-          </div>
-
-          {/* Lower dual horizontal rounded-card band */}
-          <div className="mt-4 grid grid-cols-1 gap-4 sm:mt-5 sm:gap-5 md:grid-cols-2">
+        {/* 12-column x 4-row uniform-gap bento mosaic reproducing Title.png */}
+        <main
+          className="mx-auto w-full max-w-[1440px]"
+          style={{ padding: 'var(--grid-gap)' }}
+        >
+          <div className="bento-mosaic" aria-label="Portfolio bento layout">
+            {/* 1. Left tall card: col 1 / span 4, row 1 / span 2 */}
             <TiltedCard
-              aria-hidden={true}
-              className={`${skeletonCardClass} min-h-[240px] lg:h-[300px]`}
+              className={`${skeletonCardClass} ${cardLabelWrapClass} bento-slot-1 flex items-end justify-start`}
               {...tiltConfig}
-            />
+            >
+              <span className={cardLabelClass} style={cardLabelStyle}>
+                Stories
+              </span>
+            </TiltedCard>
+
+            {/* 2. Top-center wide card: col 5 / span 5, row 1 / span 1 */}
             <TiltedCard
-              aria-hidden={true}
-              className={`${skeletonCardClass} min-h-[240px] lg:h-[300px]`}
+              className={`${skeletonCardClass} ${cardLabelWrapClass} bento-slot-2 flex items-start justify-start`}
               {...tiltConfig}
-            />
+            >
+              <span className={cardLabelClass} style={cardLabelStyle}>
+                Instagram Posts
+              </span>
+            </TiltedCard>
+
+            {/* 3. Top-right square-ish card: col 10 / span 3, row 1 / span 1 */}
+            <TiltedCard
+              className={`${skeletonCardClass} ${cardLabelWrapClass} bento-slot-3 flex items-end justify-end`}
+              {...tiltConfig}
+            >
+              <span className={cardLabelClass} style={cardLabelStyle}>
+                Posters
+              </span>
+            </TiltedCard>
+
+            {/* 4. Mid-left small card: col 5 / span 3, row 2 / span 1 */}
+            <TiltedCard
+              className={`${skeletonCardClass} ${cardLabelWrapClass} bento-slot-4 flex items-start justify-end`}
+              {...tiltConfig}
+            >
+              <span className={cardLabelClass} style={cardLabelStyle}>
+                Stickers
+              </span>
+            </TiltedCard>
+
+            {/* 5. Mid-right wide card: col 8 / span 5, row 2 / span 1 */}
+            <TiltedCard
+              className={`${skeletonCardClass} ${cardLabelWrapClass} bento-slot-5 flex items-end justify-end`}
+              {...tiltConfig}
+            >
+              <span className={cardLabelClass} style={cardLabelStyle}>
+                Brand Design
+              </span>
+            </TiltedCard>
+
+            {/* 6. Lower-left landscape card: col 1 / span 6, row 3 / span 1 */}
+            <TiltedCard
+              className={`${skeletonCardClass} ${cardLabelWrapClass} bento-slot-6 flex items-end justify-end`}
+              {...tiltConfig}
+            >
+              <span className={cardLabelClass} style={cardLabelStyle}>
+                Presentations
+              </span>
+            </TiltedCard>
+
+            {/* 7. Lower-right tall card: col 7 / span 3, row 3 / span 2 */}
+            <TiltedCard
+              className={`${skeletonCardClass} ${cardLabelWrapClass} bento-slot-7 flex items-end justify-center`}
+              {...tiltConfig}
+            >
+              <span className={cardLabelClass} style={cardLabelStyle}>
+                T-Shirts
+              </span>
+            </TiltedCard>
+
+            {/* 8. Bottom-left wide card: col 1 / span 6, row 4 / span 1 */}
+            <TiltedCard
+              className={`${skeletonCardClass} ${cardLabelWrapClass} bento-slot-8 flex items-start justify-start`}
+              {...tiltConfig}
+            >
+              <span className={cardLabelClass} style={cardLabelStyle}>
+                Tickets
+              </span>
+            </TiltedCard>
+
+            {/* 9. Bottom-right stacked pair: left intentionally blank/empty */}
+            <div className="bento-slot-9">
+              <TiltedCard
+                aria-hidden={true}
+                className={`${skeletonCardClass} h-full min-h-[160px] lg:min-h-0`}
+                {...tiltConfig}
+              />
+              <TiltedCard
+                aria-hidden={true}
+                className={`${skeletonCardClass} h-full min-h-[160px] lg:min-h-0`}
+                {...tiltConfig}
+              />
+            </div>
           </div>
         </main>
 
         {/* Minimal quiet footer (no bottom-of-page loop) */}
         <footer
-          className="mt-2 border-t"
+          className="border-t"
           style={{ borderColor: 'var(--details-border)' }}
         >
-          <div className="mx-auto flex max-w-[1440px] items-center justify-between px-4 py-6 text-xs uppercase tracking-[0.14em] sm:px-6 lg:px-8">
+          <div
+            className="mx-auto flex max-w-[1440px] items-center justify-between py-6 text-xs uppercase tracking-[0.14em]"
+            style={{ paddingInline: 'var(--grid-gap)' }}
+          >
             <span style={{ color: 'var(--details-ink-muted)' }}>Swarali</span>
             <button
               type="button"
