@@ -39,6 +39,10 @@
   /* Canvas Hero — Warm golden-ochre/amber ink matching the watercolor sun */
   --canvas-ink: #E0A626;
 
+  /* Instagram Posts Grid — Hairline tile partition overlay & top offset */
+  --grid-divider-color: rgba(0, 0, 0, 0.28);
+  --grid-top-gap: clamp(12px, 1.5vw, 24px);
+
   /* Details Page — Swapped Pineapple Gold & Deep Crimson palette */
   --details-bg: #E9BB4F;
   --details-ink: #6E1619;

@@ -1,51 +1,34 @@
-import { ArrowLeft } from 'lucide-react';
 import { Masonry } from './Masonry';
 import { STORIES_ITEMS } from '../data/storiesItems';
 
-interface StoriesPageProps {
-  onBack: () => void;
-}
-
-export function StoriesPage({ onBack }: StoriesPageProps) {
+export function StoriesPage() {
   return (
     <div
       className="min-h-[100svh] w-full"
       style={{ backgroundColor: 'var(--details-bg)', color: 'var(--details-ink)' }}
     >
-      {/* Compact sticky gallery header matching the Pineapple & Crimson palette */}
+      {/* Seamless opaque header matching the Details Page */}
       <header
-        className="sticky top-0 z-30 border-b backdrop-blur-md"
+        className="sticky top-0 z-30"
         style={{
-          backgroundColor: 'color-mix(in srgb, var(--details-bg) 90%, transparent)',
-          borderColor: 'var(--details-border)',
+          backgroundColor: 'var(--details-bg)',
+          borderBottom: 'none',
+          boxShadow: 'none',
         }}
       >
         <div
-          className="mx-auto flex max-w-[1440px] items-center justify-between gap-4 py-3.5"
+          className="mx-auto flex h-16 max-w-[1440px] items-center justify-start"
           style={{ paddingInline: 'var(--grid-gap)' }}
         >
-          <button
-            type="button"
-            onClick={onBack}
-            className="inline-flex min-h-[38px] cursor-pointer items-center gap-2 whitespace-nowrap rounded-full border px-4 py-1.5 text-xs font-medium uppercase tracking-[0.12em] transition-colors hover:bg-[var(--details-card-bg)]"
+          <span
+            className="font-tall-label select-none whitespace-nowrap leading-none"
             style={{
-              borderColor: 'var(--details-border-strong)',
-              color: 'var(--details-ink)',
+              fontSize: 'clamp(1.75rem, 2.8vw, 2.5rem)',
+              color: '#6E1619',
             }}
           >
-            <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
-            Back to Details
-          </button>
-
-          <h1
-            className="font-tall-label select-none"
-            style={{
-              fontSize: 'clamp(2rem, 3.2vw, 2.75rem)',
-              color: 'var(--details-ink)',
-            }}
-          >
-            Stories
-          </h1>
+            SWARALI
+          </span>
         </div>
       </header>
 
@@ -54,13 +37,15 @@ export function StoriesPage({ onBack }: StoriesPageProps) {
         className="mx-auto w-full max-w-[1440px]"
         style={{ padding: 'var(--grid-gap)' }}
       >
-        <p
-          className="font-body mb-6 max-w-[54ch] text-sm leading-relaxed"
-          style={{ color: 'var(--details-ink-muted)' }}
+        <h1
+          className="font-tall-label mb-8 select-none text-center leading-none sm:mb-10"
+          style={{
+            fontSize: 'clamp(3.75rem, 9vw, 7.5rem)',
+            color: '#6E1619',
+          }}
         >
-          Placeholder archive — drag tiles to reorder or click any frame to inspect full size.
-          Use arrow keys to step through and Escape to close.
-        </p>
+          STORIES
+        </h1>
 
         <Masonry
           items={STORIES_ITEMS}

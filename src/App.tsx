@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Layers } from 'lucide-react';
+import { InstagramPostsPage } from './components/InstagramPostsPage';
 import MeltOverlay, { type MeltOverlayHandle } from './components/MeltOverlay';
 import { StoriesPage } from './components/StoriesPage';
 import { TiltedCard } from './components/TiltedCard';
@@ -7,11 +7,14 @@ import { MELT_TRANSITION_CONFIG } from './config/meltConfig';
 import { CANVAS_ARTWORK } from './data/portfolio';
 import { usePortfolioLoop } from './hooks/usePortfolioLoop';
 
-type AppRoute = 'home' | 'stories';
+type AppRoute = 'home' | 'stories' | 'instagram-posts';
 
 const getRouteFromLocation = (): AppRoute => {
   if (typeof window === 'undefined') return 'home';
-  return window.location.pathname.startsWith('/stories') ? 'stories' : 'home';
+  const path = window.location.pathname;
+  if (path.startsWith('/stories')) return 'stories';
+  if (path.startsWith('/instagram-posts')) return 'instagram-posts';
+  return 'home';
 };
 
 const skeletonCardClass = 'rounded-[22px] border sm:rounded-[26px]';
@@ -47,8 +50,8 @@ export default function App() {
     heroTitleRef,
     topPullBarRef,
     config: MELT_TRANSITION_CONFIG,
-    paused: route === 'stories',
-    initialStage: route === 'stories' ? 'open' : 'covered',
+    paused: route !== 'home',
+    initialStage: route === 'home' ? 'covered' : 'open',
   });
 
   useEffect(() => {
@@ -60,8 +63,13 @@ export default function App() {
     return () => window.removeEventListener('popstate', handlePopState);
   }, []);
 
-  const navigateTo = useCallback((path: '/' | '/stories') => {
-    const nextRoute: AppRoute = path === '/stories' ? 'stories' : 'home';
+  const navigateTo = useCallback((path: '/' | '/stories' | '/instagram-posts') => {
+    const nextRoute: AppRoute =
+      path === '/stories'
+        ? 'stories'
+        : path === '/instagram-posts'
+          ? 'instagram-posts'
+          : 'home';
     if (window.location.pathname !== path) {
       window.history.pushState({}, '', path);
     }
@@ -71,10 +79,11 @@ export default function App() {
 
   return (
     <>
-      {route === 'stories' && <StoriesPage onBack={() => navigateTo('/')} />}
+      {route === 'stories' && <StoriesPage />}
+      {route === 'instagram-posts' && <InstagramPostsPage />}
 
       <div
-        className={route === 'stories' ? 'hidden' : 'relative w-full'}
+        className={route !== 'home' ? 'hidden' : 'relative w-full'}
         style={{ backgroundColor: 'var(--details-bg)', color: 'var(--details-ink)' }}
       >
       {/* Subtle 2px top edge indicator responding to upward pull intent while resting at scrollY <= 2 */}
@@ -148,7 +157,7 @@ export default function App() {
             className="font-tall-canvas pointer-events-none max-w-[92vw] text-left"
             style={{
               fontSize: 'clamp(3.25rem, 7.5vw, 7rem)',
-              lineHeight: 1.16,
+              lineHeight: 1.0,
               letterSpacing: '0.02em',
             }}
           >
@@ -159,7 +168,7 @@ export default function App() {
           <p
             className="font-tall-canvas pointer-events-none max-w-[92vw] text-left sm:whitespace-nowrap"
             style={{
-              fontSize: 'clamp(1.35rem, 3.3vw, 3.1rem)',
+              fontSize: 'clamp(1.75rem, 4.4vw, 4.25rem)',
               lineHeight: 1.15,
               letterSpacing: '0.025em',
             }}
@@ -175,38 +184,29 @@ export default function App() {
         className="relative z-10 min-h-[100svh] w-full"
         style={{ backgroundColor: 'var(--details-bg)', color: 'var(--details-ink)' }}
       >
-        {/* Minimal manual Canvas / Reflection toggle header */}
+        {/* Seamless opaque Details Page header */}
         <header
-          className="sticky top-0 z-30 border-b backdrop-blur-md"
+          className="sticky top-0 z-30"
           style={{
-            backgroundColor: 'color-mix(in srgb, var(--details-bg) 88%, transparent)',
-            borderColor: 'var(--details-border)',
+            backgroundColor: 'var(--details-bg)',
+            borderBottom: 'none',
+            boxShadow: 'none',
           }}
         >
           <div
-            className="mx-auto flex h-16 max-w-[1440px] items-center justify-between"
+            className="mx-auto flex h-16 max-w-[1440px] items-center justify-start"
             style={{ paddingInline: 'var(--grid-gap)' }}
           >
             <button
               type="button"
               onClick={showOverlay}
-              className="font-display cursor-pointer whitespace-nowrap text-sm font-semibold uppercase tracking-[0.14em] transition-opacity hover:opacity-75"
-              style={{ color: 'var(--details-ink)' }}
-            >
-              Swarali
-            </button>
-
-            <button
-              type="button"
-              onClick={showOverlay}
-              className="inline-flex min-h-[38px] cursor-pointer items-center gap-2 whitespace-nowrap rounded-full border px-4 py-1.5 text-xs font-medium uppercase tracking-[0.12em] transition-colors hover:bg-[var(--details-card-bg)]"
+              className="font-tall-label cursor-pointer whitespace-nowrap leading-none transition-opacity hover:opacity-75"
               style={{
-                borderColor: 'var(--details-border-strong)',
-                color: 'var(--details-ink)',
+                fontSize: 'clamp(1.75rem, 2.8vw, 2.5rem)',
+                color: '#6E1619',
               }}
             >
-              <Layers className="h-3.5 w-3.5" aria-hidden="true" />
-              Reflection
+              SWARALI
             </button>
           </div>
         </header>
@@ -235,14 +235,21 @@ export default function App() {
             </button>
 
             {/* 2. Top-center wide card: col 5 / span 5, row 1 / span 1 */}
-            <TiltedCard
-              className={`${skeletonCardClass} ${cardLabelWrapClass} bento-slot-2 flex items-start justify-start`}
-              {...tiltConfig}
+            <button
+              type="button"
+              onClick={() => navigateTo('/instagram-posts')}
+              aria-label="Open Instagram Posts gallery"
+              className="bento-slot-2 block h-full w-full cursor-pointer rounded-[22px] text-left outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--details-ink)] sm:rounded-[26px]"
             >
-              <span className={cardLabelClass} style={cardLabelStyle}>
-                Instagram Posts
-              </span>
-            </TiltedCard>
+              <TiltedCard
+                className={`${skeletonCardClass} ${cardLabelWrapClass} flex h-full w-full items-start justify-start`}
+                {...tiltConfig}
+              >
+                <span className={cardLabelClass} style={cardLabelStyle}>
+                  Instagram Posts
+                </span>
+              </TiltedCard>
+            </button>
 
             {/* 3. Top-right square-ish card: col 10 / span 3, row 1 / span 1 */}
             <TiltedCard
